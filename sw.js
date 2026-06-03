@@ -1,6 +1,6 @@
 // sw.js - Service Worker para Bella Mile
 
-const CACHE_NAME = 'bella-mile-v25';
+const CACHE_NAME = 'bella-mile-v49';
 const urlsToCache = [
   '/bella-mile/',
   '/bella-mile/index.html',
@@ -17,7 +17,16 @@ const urlsToCache = [
   '/bella-mile/icons/icon-152x152.png',
   '/bella-mile/icons/icon-192x192.png',
   '/bella-mile/icons/icon-384x384.png',
-  '/bella-mile/icons/icon-512x512.png'
+  '/bella-mile/icons/icon-512x512.png',
+  '/bella-mile/vendor/react.production.min.js',
+  '/bella-mile/vendor/react-dom.production.min.js',
+  '/bella-mile/vendor/babel.min.js',
+  '/bella-mile/vendor/bcrypt.min.js',
+  '/bella-mile/vendor/tailwind-browser.js',
+  '/bella-mile/vendor/lucide/lucide.css',
+  '/bella-mile/vendor/lucide/lucide.woff2',
+  '/bella-mile/utils/push-config.js',
+  '/bella-mile/utils/push-notifications.js'
 ];
 
 // ============================================
@@ -137,6 +146,51 @@ self.addEventListener('message', event => {
       });
     });
   }
+});
+
+// ============================================
+// WEB PUSH OPCIONAL
+// ============================================
+self.addEventListener('push', event => {
+  let payload = {};
+
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (error) {
+    payload = {
+      title: 'RservasRoma',
+      body: event.data ? event.data.text() : 'Tienes una nueva notificación'
+    };
+  }
+
+  const title = payload.title || 'RservasRoma';
+  const options = {
+    body: payload.body || 'Tienes una nueva notificación',
+    icon: '/bella-mile/icons/icon-192x192.png',
+    badge: '/bella-mile/icons/icon-96x96.png',
+    tag: payload.tag || 'rservasroma',
+    data: {
+      url: payload.url || '/bella-mile/admin.html',
+      ...(payload.data || {})
+    }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+
+  const targetUrl = event.notification?.data?.url || '/bella-mile/admin.html';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if (client.url.includes(targetUrl) && 'focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow(targetUrl);
+      return null;
+    })
+  );
 });
 
 console.log('✅ Service Worker configurado para Bella Mile');
